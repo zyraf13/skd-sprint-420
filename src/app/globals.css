@@ -65,6 +65,37 @@
     radial-gradient(rgba(168, 149, 132, 0.24) 1px, transparent 1px);
 }
 
+/* ============ THEME 3: DARK (Mode Gelap — ringan di HP) ============ */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --c-canvas: 11 17 32;
+  --c-surface: 19 28 49;
+  --c-line: 38 52 82;
+  --c-ink: 241 245 249;
+  --c-ink2: 148 163 184;
+  --c-ink3: 100 116 139;
+  --c-accent: 99 102 241;
+  --c-accent-soft: 30 41 78;
+  --c-accent-hover: 129 140 248;
+  --c-teal: 45 212 191;
+  --c-teal-soft: 17 48 56;
+  --c-safe: 52 211 153;
+  --c-safe-bg: 16 48 42;
+  --c-warn: 251 191 36;
+  --c-warn-bg: 56 42 18;
+  --c-risk: 248 113 113;
+  --c-risk-bg: 62 24 32;
+  --c-sand: 26 37 64;
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.28);
+  --shadow-card-hover: 0 10px 24px -6px rgba(0, 0, 0, 0.42);
+  --shadow-pop: 0 20px 50px -12px rgba(0, 0, 0, 0.65);
+  --bg-mesh:
+    radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.18) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(20, 184, 166, 0.14) 0px, transparent 48%),
+    radial-gradient(at 80% 100%, rgba(56, 189, 248, 0.08) 0px, transparent 45%),
+    radial-gradient(rgba(148, 163, 184, 0.1) 1px, transparent 1px);
+}
+
 html {
   background-color: rgb(var(--c-canvas));
 }

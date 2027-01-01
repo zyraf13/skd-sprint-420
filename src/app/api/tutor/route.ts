@@ -22,10 +22,72 @@ const ALLOWED_NGODEAI = new Set<string>(NGODEAI_MODELS.map((m) => m.id));
 const DEFAULT_NGODEAI_BASE = 'https://llm.ngodeai.net/v1';
 const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
-function parseDataUrl(dataUrl: string): { mimeType: string; data: string } | null {
-  const m = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
-  if (!m) return null;
+/* ---------- Keamanan: Rate Limiter (per IP) & Validasi ---------- */
+const RATE_WINDOW_MS = 10 * 60 * 1000; // 10 menit
+const MAX_REQ_PER_WINDOW = 25;
+const BURST_WINDOW_MS = 60 * 1000; // 1 menit
+const MAX_REQ_PER_MIN = 6;
+const MAX_BODY_BYTES = 1_500_000; // 1.5 MB
+const MAX_TEXT_LEN = 2000;
+const MAX_CTX_LEN = 5000;
+const ALLOWED_IMG_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
+
+const hits = new Map<string, number[]>();
+
+function checkRateLimit(ip: string): { allowed: boolean; retryAfterSec?: number } {
+  const now = Date.now();
+  const list = (hits.get(ip) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
+  const recentMin = list.filter((t) => now - t < BURST_WINDOW_MS);
+  if (recentMin.length >= MAX_REQ_PER_MIN) {
+    return { allowed: false, retryAfterSec: Math.ceil((BURST_WINDOW_MS - (now - recentMin[0])) / 1000) };
+  }
+  if (list.length >= MAX_REQ_PER_WINDOW) {
+    return { allowed: false, retryAfterSec: Math.ceil((RATE_WINDOW_MS - (now - list[0])) / 1000) };
+  }
+  list.push(now);
+  hits.set(ip, list);
+  // Cegah pertumbuhan map tanpa batas
+  if (hits.size > 500) {
+    for (const [k, v] of hits.entries()) {
+      if (v.every((t) => now - t >= RATE_WINDOW_MS)) hits.delete(k);
+    }
+  }
+  return { allowed: true };
+}
+
+function getClientIp(req: Request): string {
+  const fwd = req.headers.get('x-forwarded-for');
+  if (fwd) return fwd.split(',')[0].trim();
+  return req.headers.get('x-real-ip')?.trim() || 'unknown';
+}
+
+function isAllowedOrigin(req: Request): boolean {
+  const origin = req.headers.get('origin');
+  if (!origin) return true; // same-origin / server call
+  const host = req.headers.get('host');
+  try {
+    const u = new URL(origin);
+    if (host && u.host === host) return true;
+    if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+function parseSafeImage(dataUrl: string): { mimeType: string; data: string } | null {
+  if (dataUrl.length > 900_000) return null; // maks ~650KB biner
+  const m = dataUrl.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
+  if (!m || !ALLOWED_IMG_MIMES.has(m[1])) return null;
   return { mimeType: m[1], data: m[2] };
+}
+
+function sanitizeError(msg: string): string {
+  return msg
+    .replace(/ngodeai_[A-Za-z0-9_-]+/gi, '[REDACTED]')
+    .replace(/AIza[A-Za-z0-9_-]+/gi, '[REDACTED]')
+    .replace(/AQ\.[A-Za-z0-9._-]+/gi, '[REDACTED]')
+    .slice(0, 220);
 }
 
 function getProvider() {
@@ -62,37 +124,61 @@ export async function GET() {
   const p = getProvider();
   return NextResponse.json({
     configured: p.provider !== 'none',
-    provider: p.provider,
     model: p.defaultModel,
     models: p.models,
   });
 }
 
 export async function POST(req: Request) {
+  if (!isAllowedOrigin(req)) {
+    return NextResponse.json({ error: 'Akses lintas domain tidak diizinkan.' }, { status: 403 });
+  }
+
+  const contentLen = Number(req.headers.get('content-length') || 0);
+  if (contentLen > MAX_BODY_BYTES) {
+    return NextResponse.json({ error: 'Ukuran pesan atau gambar terlalu besar (maks 1,5 MB).' }, { status: 413 });
+  }
+
+  const ip = getClientIp(req);
+  const rl = checkRateLimit(ip);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Terlalu banyak permintaan. Coba lagi dalam ${rl.retryAfterSec ?? 30} detik.` },
+      { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec ?? 30) } },
+    );
+  }
+
   const p = getProvider();
   if (p.provider === 'none') {
     return NextResponse.json(
-      {
-        error:
-          'API Key belum diatur. Tambahkan NGODEAI_API_KEY (atau GEMINI_API_KEY) di .env.local lalu restart server.',
-        code: 'MISSING_API_KEY',
-      },
+      { error: 'Layanan AI belum dikonfigurasi di server.', code: 'MISSING_API_KEY' },
       { status: 503 },
     );
   }
 
+  let rawText: string;
+  try {
+    rawText = await req.text();
+  } catch {
+    return NextResponse.json({ error: 'Gagal membaca permintaan.' }, { status: 400 });
+  }
+  if (rawText.length > MAX_BODY_BYTES) {
+    return NextResponse.json({ error: 'Ukuran permintaan terlalu besar.' }, { status: 413 });
+  }
+
   let body: { messages?: IncomingMessage[]; progressContext?: string; model?: string };
   try {
-    body = await req.json();
+    body = JSON.parse(rawText);
   } catch {
     return NextResponse.json({ error: 'Format permintaan tidak valid.' }, { status: 400 });
   }
 
-  const incoming = Array.isArray(body.messages) ? body.messages.slice(-16) : [];
+  const incoming = Array.isArray(body.messages) ? body.messages.slice(-12) : [];
   if (incoming.length === 0) {
     return NextResponse.json({ error: 'Pesan tidak boleh kosong.' }, { status: 400 });
   }
 
+  const safeCtx = typeof body.progressContext === 'string' ? body.progressContext.slice(0, MAX_CTX_LEN) : '';
   const systemText = [
     'Kamu adalah Tutor AI pribadi di aplikasi "Belajar RIZZz" untuk membantu peserta seleksi CPNS mencapai target skor SKD (TWK, TIU, TKP).',
     'Gaya jawaban: Bahasa Indonesia yang jelas, ramah, terstruktur, langsung ke inti, dan praktis.',
@@ -105,28 +191,36 @@ export async function POST(req: Request) {
     '- Jika pengguna meminta soal latihan, buat soal realistis setara CAT BKN 2026 (KepmenPANRB 674/2026) lengkap dengan 5 opsi (A-E).',
     '',
     '=== DATA PROGRES TERKINI PENGGUNA (REAL-TIME) ===',
-    body.progressContext || '(Belum ada data progres.)',
+    safeCtx || '(Belum ada data progres.)',
   ].join('\n');
+
+  // Hanya izinkan maks 1 gambar (pada pesan terakhir) agar hemat bandwidth & aman
+  let imagesUsed = 0;
 
   try {
     if (p.provider === 'ngodeai') {
-      const requested = body.model?.trim();
+      const requested = typeof body.model === 'string' ? body.model.trim() : '';
       const model = requested && ALLOWED_NGODEAI.has(requested) ? requested : p.defaultModel;
 
       const messages = [
         { role: 'system', content: systemText },
-        ...incoming.map((m) => {
+        ...incoming.map((m, idx) => {
           const role = m.role === 'model' ? 'assistant' : 'user';
-          if (m.imageDataUrl && role === 'user') {
-            return {
-              role,
-              content: [
-                { type: 'text', text: m.text?.trim() || 'Tolong bahas soal pada gambar ini.' },
-                { type: 'image_url', image_url: { url: m.imageDataUrl } },
-              ],
-            };
+          const text = typeof m.text === 'string' ? m.text.trim().slice(0, MAX_TEXT_LEN) : '';
+          if (m.imageDataUrl && role === 'user' && idx === incoming.length - 1 && imagesUsed < 1) {
+            const parsed = parseSafeImage(m.imageDataUrl);
+            if (parsed) {
+              imagesUsed++;
+              return {
+                role,
+                content: [
+                  { type: 'text', text: text || 'Tolong bahas soal pada gambar ini.' },
+                  { type: 'image_url', image_url: { url: `data:${parsed.mimeType};base64,${parsed.data}` } },
+                ],
+              };
+            }
           }
-          return { role, content: m.text?.trim() || '(Lampiran gambar soal)' };
+          return { role, content: text || '(Lampiran gambar soal)' };
         }),
       ];
 
@@ -146,8 +240,8 @@ export async function POST(req: Request) {
 
       const json = await res.json().catch(() => null);
       if (!res.ok) {
-        const msg = json?.error?.message || json?.message || `NgodeAI mengembalikan status ${res.status}.`;
-        return NextResponse.json({ error: msg }, { status: res.status >= 400 && res.status < 500 ? res.status : 502 });
+        const msg = sanitizeError(String(json?.error?.message || json?.message || `Status ${res.status}`));
+        return NextResponse.json({ error: `Layanan AI sedang sibuk (${msg}). Coba pilih model lain.` }, { status: res.status >= 400 && res.status < 500 ? res.status : 502 });
       }
 
       const content = json?.choices?.[0]?.message?.content;
@@ -156,19 +250,23 @@ export async function POST(req: Request) {
         : String(content ?? '').trim();
 
       if (!reply) {
-        return NextResponse.json({ error: 'Model tidak mengembalikan jawaban. Coba pilih model lain atau ulangi.' }, { status: 502 });
+        return NextResponse.json({ error: 'Model tidak mengembalikan jawaban. Coba pilih model lain.' }, { status: 502 });
       }
-      return NextResponse.json({ reply, model: MODEL_LABEL_MAP[model] ?? 'AI', provider: 'ngodeai' });
+      return NextResponse.json({ reply, model: MODEL_LABEL_MAP[model] ?? 'AI' });
     }
 
     // Fallback: Google Gemini API langsung
-    const contents = incoming.map((m) => {
+    const contents = incoming.map((m, idx) => {
       const parts: Array<{ text?: string; inlineData?: { mimeType: string; data: string } }> = [];
-      if (m.imageDataUrl) {
-        const parsed = parseDataUrl(m.imageDataUrl);
-        if (parsed) parts.push({ inlineData: parsed });
+      const text = typeof m.text === 'string' ? m.text.trim().slice(0, MAX_TEXT_LEN) : '';
+      if (m.imageDataUrl && m.role !== 'model' && idx === incoming.length - 1 && imagesUsed < 1) {
+        const parsed = parseSafeImage(m.imageDataUrl);
+        if (parsed) {
+          imagesUsed++;
+          parts.push({ inlineData: parsed });
+        }
       }
-      if (m.text?.trim()) parts.push({ text: m.text.trim() });
+      if (text) parts.push({ text });
       if (parts.length === 0) parts.push({ text: '(Lampiran gambar soal)' });
       return { role: m.role === 'model' ? 'model' : 'user', parts };
     });
@@ -185,17 +283,16 @@ export async function POST(req: Request) {
     });
     const json = await res.json().catch(() => null);
     if (!res.ok) {
-      const msg = json?.error?.message || `Gemini API mengembalikan status ${res.status}.`;
-      return NextResponse.json({ error: msg }, { status: res.status >= 400 && res.status < 500 ? res.status : 502 });
+      const msg = sanitizeError(String(json?.error?.message || `Status ${res.status}`));
+      return NextResponse.json({ error: `Layanan AI sedang sibuk (${msg}).` }, { status: res.status >= 400 && res.status < 500 ? res.status : 502 });
     }
     const reply = (json?.candidates?.[0]?.content?.parts ?? [])
       .map((part: { text?: string }) => part.text ?? '')
       .join('\n')
       .trim();
-    if (!reply) return NextResponse.json({ error: 'Gemini tidak mengembalikan teks jawaban.' }, { status: 502 });
-    return NextResponse.json({ reply, model: 'Gemini', provider: 'gemini' });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Gagal menghubungi server AI.';
-    return NextResponse.json({ error: `Koneksi gagal: ${message}` }, { status: 502 });
+    if (!reply) return NextResponse.json({ error: 'AI tidak mengembalikan teks jawaban.' }, { status: 502 });
+    return NextResponse.json({ reply, model: 'Gemini' });
+  } catch {
+    return NextResponse.json({ error: 'Koneksi ke server AI gagal. Coba beberapa saat lagi.' }, { status: 502 });
   }
 }

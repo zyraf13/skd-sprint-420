@@ -17,7 +17,7 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-const THEME_INIT = `try{var s=JSON.parse(localStorage.getItem('skd-sprint-420:theme:v1')||'{}');var t=s&&s.state&&s.state.theme;document.documentElement.dataset.theme=(t==='warm'?'warm':'vivid');}catch(e){}`;
+const THEME_INIT = `try{var s=JSON.parse(localStorage.getItem('skd-sprint-420:theme:v1')||'{}');var t=s&&s.state&&s.state.theme;document.documentElement.dataset.theme=(t==='dark'||t==='warm'||t==='vivid'?t:'vivid');}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -114,7 +114,7 @@ export function TutorChat({ compact = false }: { compact?: boolean }) {
   const [input, setInput] = useState('');
   const [image, setImage] = useState<string | undefined>();
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState<{ configured: boolean; provider: string; model: string; models: { id: string; label: string; desc: string }[] } | null>(null);
+  const [status, setStatus] = useState<{ configured: boolean; model: string; models: { id: string; label: string; desc: string }[] } | null>(null);
   const [showCtx, setShowCtx] = useState(false);
 
   const endRef = useRef<HTMLDivElement>(null);
@@ -129,7 +129,7 @@ export function TutorChat({ compact = false }: { compact?: boolean }) {
           setSelectedModel(d.model || d.models[0].id);
         }
       })
-      .catch(() => setStatus({ configured: false, provider: 'none', model: 'ngodeai/gemini-3.5-flash-lite', models: [] }));
+      .catch(() => setStatus({ configured: false, model: 'ngodeai/gemini-3.5-flash-lite', models: [] }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

@@ -425,21 +425,25 @@ export const useStudyStore = create<StudyState>()(
 
       importData: (json) => {
         try {
+          if (json.length > 5_000_000) return { ok: false, message: 'Ukuran file backup terlalu besar (maks 5 MB).' };
           const parsed = JSON.parse(json);
           if (parsed?.app !== 'skd-sprint-420' || typeof parsed.data !== 'object') {
-            return { ok: false, message: 'Berkas bukan backup SKD Sprint.' };
+            return { ok: false, message: 'Berkas bukan backup Belajar RIZZz.' };
           }
           const d = parsed.data as Partial<PersistedData>;
           if (!Array.isArray(d.schedule) || d.schedule.length === 0 || !Array.isArray(d.tryouts) || !Array.isArray(d.errors)) {
             return { ok: false, message: 'Struktur data tidak lengkap (schedule/tryouts/errors).' };
           }
+          const safeImg = (u?: string) =>
+            typeof u === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(u) ? u : undefined;
+          const sanitizedErrors = d.errors.map((e) => ({ ...e, imageDataUrl: safeImg(e.imageDataUrl) }));
           const cur = get();
           const next: PersistedData = {
             accountId: cur.accountId,
             profile: d.profile ?? cur.profile,
             schedule: d.schedule,
             tryouts: d.tryouts,
-            errors: d.errors,
+            errors: sanitizedErrors,
             customSheets: Array.isArray(d.customSheets) ? d.customSheets : [],
             drillSessions: Array.isArray(d.drillSessions) ? d.drillSessions : [],
             activityDates: Array.isArray(d.activityDates) ? d.activityDates : [],
