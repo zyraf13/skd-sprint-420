@@ -1,0 +1,42 @@
+import type { TryoutRecord } from '@/types/study';
+
+export const seedTryouts: TryoutRecord[] = [
+  {
+    id: 'to-part-28',
+    date: '2026-12-25',
+    packageName: 'Try Out SKD Part 28',
+    attemptType: 'NEW',
+    twk: null,
+    tiu: null,
+    tkp: null,
+    total: 292,
+    durationMin: 98,
+    accuracyPct: 40.0,
+    notes: 'Baseline awal Desember; waktu hampir habis.',
+  },
+  {
+    id: 'to-part-29',
+    date: '2026-12-27',
+    packageName: 'Try Out SKD Part 29',
+    attemptType: 'NEW',
+    twk: 80,
+    tiu: 80,
+    tkp: 181,
+    total: 341,
+    durationMin: 99,
+    accuracyPct: 51.8,
+    notes: 'LULUS semua PG, tapi TIU pas 80 dan durasi mepet 99 menit.',
+  },
+  {
+    id: 'to-part-27-r3',
+    date: '2026-12-30',
+    packageName: 'Try Out SKD Part 27 (Ulang ke-3)',
+    attemptType: 'REPEAT',
+    twk: 75,
+    tiu: 95,
+    tkp: 201,
+    total: 371,
+    durationMin: 95,
+    notes: 'Pengulangan paket lama. TKP tembus 201, TIU naik, figural masih banyak ditebak asal.',
+  },
+];
