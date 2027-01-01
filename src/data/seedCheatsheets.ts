@@ -2,6 +2,37 @@ import type { CheatSheetEntry } from '@/types/study';
 
 export const seedCheatsheets: CheatSheetEntry[] = [
   {
+    id: 'cs-kepmen-674-2026',
+    category: 'Aturan Resmi 2026',
+    subtest: 'TWK',
+    title: 'Kisi-Kisi & Passing Grade Resmi (KepmenPANRB No. 674/2026)',
+    summary: '110 soal · 100 menit · Maks 550. Update 2026: Penalaran Induktif, Matriks Figural, Perbandingan 2–3 Data, & Adaptasi TIK.',
+    tags: ['674', '2026', 'kepmenpanrb', 'passing grade', 'kisi-kisi', 'induktif', 'matriks', 'tik'],
+    sections: [
+      {
+        heading: 'Nilai Ambang Batas (Passing Grade) 2026',
+        table: {
+          head: ['Kategori Formasi', 'TWK', 'TIU', 'TKP', 'Kumulatif'],
+          rows: [
+            ['Umum (110 soal / 100 mnt)', '≥ 65', '≥ 80', '≥ 166', '311+'],
+            ['Cum Laude & Diaspora', '—', '≥ 85', '—', '≥ 311'],
+            ['Disabilitas & Putra/Putri Papua', '—', '≥ 60', '—', '≥ 286'],
+          ],
+        },
+        tip: 'Bobot: TWK (30 soal, +5/0), TIU (35 soal, +5/0), TKP (45 soal, skor 1–5). Khusus disabilitas netra: 130 menit.',
+      },
+      {
+        heading: 'Pembaruan Kisi-Kisi SKD 2026',
+        lines: [
+          'TIU Verbal: Silogisme, Penalaran Induktif (menggantikan analogi kata lama), dan Penalaran Analitis.',
+          'TIU Numerik: Berhitung, Deret Angka, Perbandingan Kuantitatif (2 atau 3 data), dan Soal Cerita.',
+          'TIU Figural: Serial, Analogi Gambar, dan Penalaran Matriks (menggantikan ketidaksamaan gambar lama).',
+          'TKP: Pelayanan Publik, Jejaring Kerja, Sosial Budaya, Profesionalisme, Anti-Radikalisme, + penekanan Adaptasi Perkembangan TIK.',
+        ],
+      },
+    ],
+  },
+  {
     id: 'cs-perbandingan',
     category: 'TIU Perbandingan',
     subtest: 'TIU',

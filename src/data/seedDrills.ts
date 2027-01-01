@@ -355,4 +355,86 @@ export const seedDrills: DrillQuestion[] = [
     ],
     quickTrick: 'Adaptif TIK + proaktif membantu = 5.',
   },
+  {
+    id: 'dq-20',
+    subtest: 'TIU',
+    topic: 'Verbal — Penalaran Induktif (2026)',
+    question:
+      'Data layanan 4 bulan terakhir:\n• Bulan 1: Antrean online aktif di Unit A → waktu tunggu turun 40%.\n• Bulan 2: Antrean online aktif di Unit B → waktu tunggu turun 35%.\n• Bulan 3: Antrean online aktif di Unit C → waktu tunggu turun 45%.\n• Bulan 4: Unit D belum memakai antrean online → waktu tunggu tetap.\n\nKesimpulan induktif paling tepat adalah ...',
+    options: [
+      'Semua unit pasti memiliki masalah antrean yang sama.',
+      'Penerapan antrean online cenderung mempercepat waktu tunggu layanan secara signifikan.',
+      'Unit D pasti memiliki pegawai yang kurang disiplin.',
+      'Antrean online menghapus seluruh keluhan masyarakat hingga 0%.',
+      'Waktu tunggu hanya dipengaruhi oleh jumlah loket fisik.',
+    ],
+    answerIndex: 1,
+    timeLimitSec: 50,
+    steps: [
+      'Penalaran induktif menarik pola umum dari beberapa bukti spesifik tanpa melebih-lebihkan.',
+      'Ketiga unit yang memakai antrean online mengalami penurunan waktu tunggu 35%–45%, sedangkan unit yang belum memakai tetap.',
+      'Hindari kata absolut seperti "pasti 0%" atau asumsi di luar data (opsi C, D, E).',
+    ],
+    quickTrick: 'Induktif: pilih kesimpulan umum yang proporsional (cenderung/umumnya), buang klaim ekstrem.',
+  },
+  {
+    id: 'dq-21',
+    subtest: 'TIU',
+    topic: 'Numerik — Perbandingan Kuantitatif (2–3 Data)',
+    question:
+      'Diketahui x > 1.\nP = (x² − 1) / (x − 1)\nQ = x + 1\nR = 2x\n\nHubungan yang benar antara P, Q, dan R adalah ...',
+    options: ['P = Q < R', 'P = Q > R', 'P < Q < R', 'P > Q = R', 'Tidak dapat ditentukan'],
+    answerIndex: 0,
+    timeLimitSec: 55,
+    steps: [
+      'Faktorkan P: (x² − 1)/(x − 1) = (x − 1)(x + 1)/(x − 1) = x + 1 (karena x > 1, x − 1 ≠ 0).',
+      'Maka P = Q = x + 1.',
+      'Bandingkan Q = x + 1 dengan R = 2x: karena x > 1, maka R − Q = x − 1 > 0 → R > Q.',
+      'Kesimpulan: P = Q < R.',
+    ],
+    quickTrick: 'Sederhanakan aljabar dulu, lalu uji dengan angka contoh (mis. x = 2 → P=3, Q=3, R=4).',
+  },
+  {
+    id: 'dq-22',
+    subtest: 'TKP',
+    topic: 'Adaptasi Perkembangan TIK (2026)',
+    question:
+      'Instansi Anda mulai menerapkan asisten AI internal untuk merangkum dokumen publik, tetapi Anda melihat seorang rekan memasukkan data pribadi pelapor yang bersifat rahasia ke layanan AI publik gratis di luar sistem kantor. Sikap Anda ...',
+    options: [
+      'Membiarkan saja karena tujuannya mempercepat pekerjaan.',
+      'Melarang seluruh rekan kerja menggunakan teknologi AI apa pun di kantor.',
+      'Mengingatkan rekan dengan sopan tentang risiko kebocoran data, menunjukkan cara memakai sistem AI internal sesuai SOP keamanan informasi, dan mengusulkan sosialisasi singkat di tim.',
+      'Melaporkannya langsung ke media sosial agar menjadi pelajaran.',
+      'Ikut memakai layanan AI publik tersebut karena lebih cepat.',
+    ],
+    scores: [1, 2, 5, 1, 1],
+    answerIndex: 2,
+    timeLimitSec: 45,
+    steps: [
+      'Skor 5: adaptif terhadap perkembangan TIK sekaligus patuh keamanan data/SOP, persuasif, dan berdampak positif ke tim.',
+      'Skor 2: anti-teknologi (menolak perkembangan TIK). Skor 1: melanggar keamanan informasi / pasif.',
+    ],
+    quickTrick: 'Adaptasi TIK 2026 = pro-inovasi digital + taat keamanan data & SOP.',
+  },
+  {
+    id: 'dq-23',
+    subtest: 'TWK',
+    topic: 'Empat Konsensus (Pancasila/UUD/NKRI/Bhinneka)',
+    question:
+      'Seorang ASN yang ditugaskan di daerah perbatasan tetap melayani warga dari berbagai suku dan agama secara adil serta aktif menjaga fasilitas negara. Sikap ini paling mencerminkan keterpaduan ...',
+    options: [
+      'Bhinneka Tunggal Ika dan menjaga keutuhan NKRI',
+      'Otonomi daerah semata',
+      'Kepentingan golongan mayoritas',
+      'Sentralisasi kekuasaan mutlak',
+      'Individualisme profesional',
+    ],
+    answerIndex: 0,
+    timeLimitSec: 40,
+    steps: [
+      'Melayani berbagai suku/agama secara adil = Bhinneka Tunggal Ika.',
+      'Bertugas di perbatasan & menjaga fasilitas negara = menjaga keutuhan NKRI.',
+    ],
+    quickTrick: 'Keberagaman adil = Bhinneka Tunggal Ika; menjaga wilayah/aset negara = NKRI.',
+  },
 ];

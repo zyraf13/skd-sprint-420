@@ -70,12 +70,18 @@ html {
 }
 
 body {
-  @apply font-sans text-ink antialiased transition-colors duration-200;
+  @apply font-sans text-ink antialiased;
   font-feature-settings: 'cv11', 'ss01';
   background-color: rgb(var(--c-canvas));
-  background-image: var(--bg-mesh);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
-  background-attachment: fixed;
+  /* Ringan di HP: 1 gradasi halus tanpa background-attachment:fixed agar scroll 60fps */
+  background-image: linear-gradient(160deg, rgb(var(--c-canvas)) 0%, rgb(var(--c-accent-soft)) 100%);
+}
+
+@media (min-width: 768px) {
+  body {
+    background-image: var(--bg-mesh);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+  }
 }
 
 .tnum {

@@ -1,7 +1,6 @@
 'use client';
 
 import clsx from 'clsx';
-import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Badge, Button, EmptyState, Field, inputCls } from '@/components/ui/primitives';
@@ -150,43 +149,39 @@ export function CheatSheetView() {
                   </div>
                   <ChevronDown size={18} className={clsx('mt-1 shrink-0 text-ink3 transition-transform', open && 'rotate-180')} />
                 </button>
-                <AnimatePresence initial={false}>
-                  {open && (
-                    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                      <div className="space-y-4 border-t border-line p-4">
-                        {e.sections.map((s, i) => (
-                          <SectionView key={i} s={s} />
-                        ))}
-                        {e.custom && (
-                          <div className="flex justify-end gap-1">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => {
-                                setEditing(e);
-                                setFormOpen(true);
-                              }}
-                            >
-                              <Pencil size={13} /> Edit
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="danger"
-                              onClick={() => {
-                                if (window.confirm('Hapus catatan ini?')) {
-                                  del(e.id);
-                                  toast('Catatan dihapus.', 'info');
-                                }
-                              }}
-                            >
-                              <Trash2 size={13} /> Hapus
-                            </Button>
-                          </div>
-                        )}
+                {open && (
+                  <div className="space-y-4 border-t border-line p-4">
+                    {e.sections.map((s, i) => (
+                      <SectionView key={i} s={s} />
+                    ))}
+                    {e.custom && (
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setEditing(e);
+                            setFormOpen(true);
+                          }}
+                        >
+                          <Pencil size={13} /> Edit
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          onClick={() => {
+                            if (window.confirm('Hapus catatan ini?')) {
+                              del(e.id);
+                              toast('Catatan dihapus.', 'info');
+                            }
+                          }}
+                        >
+                          <Trash2 size={13} /> Hapus
+                        </Button>
                       </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}

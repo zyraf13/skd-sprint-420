@@ -79,13 +79,13 @@ export default function DashboardPage() {
       {/* Header + Switcher Fokus vs Analitik */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-accent">
+          <p className="hidden text-[11px] font-bold uppercase tracking-wider text-accent sm:block">
             {profile.institution} · {profile.formation}
           </p>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-[26px]">
-            {tab === 'focus' ? `Halo ${profile.displayName}, Fokus Hari Ini` : 'Analitik & Grafik Progres'}
+          <h1 className="text-xl font-extrabold tracking-tight text-ink sm:text-[26px]">
+            {tab === 'focus' ? `Halo, ${profile.displayName}` : 'Analitik & Grafik'}
           </h1>
-          <p className="mt-0.5 text-sm text-ink2">{longDate(today)}</p>
+          <p className="text-xs text-ink2 sm:mt-0.5 sm:text-sm">{longDate(today)}</p>
         </div>
         <Tabs
           value={tab}
@@ -138,65 +138,62 @@ export default function DashboardPage() {
 
       {tab === 'focus' ? (
         <>
-          {/* HERO RINGKAS */}
-          <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F172A] via-[#1E3A8A] to-[#0F766E] p-6 text-white shadow-lg">
-            <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-teal-400/20 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-16 left-1/3 h-56 w-56 rounded-full bg-indigo-400/20 blur-3xl" />
+          {/* HERO RINGKAS (ringan & minim teks di HP) */}
+          <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0F172A] via-[#1E3A8A] to-[#0F766E] p-4 text-white shadow-md sm:rounded-3xl sm:p-6">
+            <div className="pointer-events-none hidden sm:block absolute -right-16 -top-16 h-56 w-56 rounded-full bg-teal-400/20 blur-3xl" />
+            <div className="pointer-events-none hidden sm:block absolute -bottom-16 left-1/3 h-56 w-56 rounded-full bg-indigo-400/20 blur-3xl" />
 
-            <div className="relative flex flex-wrap items-center justify-between gap-6">
+            <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center sm:gap-6">
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-teal-100">
-                    <Sparkles size={12} /> Hari ke-{focus.dayNumber} dari 28
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-teal-100">
+                    <Sparkles size={11} /> Hari {focus.dayNumber}/28
                   </span>
-                  <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs text-slate-200">{focus.dayLabel}</span>
+                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-slate-200">{focus.dayLabel}</span>
                   {isMissed(focus, today) && (
-                    <span className="rounded-full bg-rose-500 px-2.5 py-1 text-xs font-semibold text-white">Terlewat</span>
+                    <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[11px] font-semibold text-white">Terlewat</span>
                   )}
                 </div>
-                <h2 className="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">{focus.title}</h2>
-                <p className="mt-1 text-sm text-indigo-100/90">Pola belajar: Tes → Bedah → Tambal. Centang blok di bawah saat Anda mengerjakannya.</p>
+                <h2 className="mt-2 text-lg font-extrabold tracking-tight sm:mt-3 sm:text-2xl">{focus.title}</h2>
+                <p className="mt-1 hidden text-sm text-indigo-100/90 sm:block">Pola: Tes → Bedah → Tambal. Centang blok di bawah saat mengerjakan.</p>
 
-                <div className="mt-4 flex flex-wrap gap-2">
+                <div className="mt-3 flex flex-wrap gap-2 sm:mt-4">
                   <Link
                     href="/timer"
-                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-[#1E3A8A] shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-indigo-50"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white px-3.5 text-xs font-bold text-[#1E3A8A] shadow-sm sm:h-10 sm:px-4 sm:text-sm"
                   >
-                    <Timer size={16} /> Buka Timer
+                    <Timer size={15} /> Timer
                   </Link>
                   <Link
                     href="/tryouts"
-                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 text-sm font-semibold text-white hover:bg-white/20"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 text-xs font-semibold text-white sm:h-10 sm:px-4 sm:text-sm"
                   >
-                    <Gauge size={16} /> Catat Try Out
+                    <Gauge size={15} /> Try Out
                   </Link>
                   <Link
                     href="/drills"
-                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 text-sm font-semibold text-white hover:bg-white/20"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 text-xs font-semibold text-white sm:h-10 sm:px-4 sm:text-sm"
                   >
-                    <BookOpenCheck size={16} /> Cheat Sheet
+                    <BookOpenCheck size={15} /> Drill 2026
                   </Link>
                 </div>
               </div>
 
-              <div className="flex items-center gap-4 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-md">
-                <ProgressRing value={doneDays / 28} size={78} stroke={7} color="#5EEAD4">
-                  <div className="text-center">
-                    <span className="tnum block text-base font-extrabold text-white">{doneDays}/28</span>
-                    <span className="text-[9px] uppercase tracking-wide text-teal-100">hari</span>
-                  </div>
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 sm:justify-start sm:rounded-2xl sm:px-4 sm:py-3">
+                <ProgressRing value={doneDays / 28} size={62} stroke={6} color="#5EEAD4">
+                  <span className="tnum text-xs font-extrabold text-white">{doneDays}/28</span>
                 </ProgressRing>
                 <div>
-                  <p className="text-[11px] font-medium text-indigo-100">Rekor Paket Baru</p>
-                  <p className="tnum text-2xl font-extrabold text-white">
+                  <p className="text-[10px] font-medium text-indigo-100 sm:text-[11px]">Rekor Paket Baru</p>
+                  <p className="tnum text-xl font-extrabold text-white sm:text-2xl">
                     {best || '—'} <span className="text-xs font-semibold text-teal-200">/ {targetTotal}</span>
                   </p>
                   <button
                     type="button"
                     onClick={() => setProfileOpen(true)}
-                    className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-teal-200 hover:underline"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-200 hover:underline"
                   >
-                    <SlidersHorizontal size={11} /> {goalReached ? 'Naikkan target' : `Kurang ${gap} poin · Ubah`}
+                    <SlidersHorizontal size={11} /> {goalReached ? 'Naikkan target' : `−${gap} · Ubah`}
                   </button>
                 </div>
               </div>

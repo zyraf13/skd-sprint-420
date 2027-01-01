@@ -73,11 +73,11 @@ export function DayDetails({ day }: { day: ScheduleDay }) {
   };
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm leading-relaxed text-ink2">{day.description}</p>
-      <div className="rounded-lg border border-line bg-sand/60 px-3 py-2.5">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-ink3">Target output</p>
-        <p className="mt-0.5 text-sm font-medium text-ink">{day.targetOutput}</p>
+    <div className="space-y-3 sm:space-y-4">
+      <p className="line-clamp-2 text-xs leading-relaxed text-ink2 sm:line-clamp-none sm:text-sm">{day.description}</p>
+      <div className="rounded-lg border border-line bg-sand/60 px-3 py-2">
+        <p className="text-[10px] font-semibold uppercase tracking-wide text-ink3 sm:text-[11px]">Target</p>
+        <p className="mt-0.5 text-xs font-medium text-ink sm:text-sm">{day.targetOutput}</p>
       </div>
 
       {reminder && (
@@ -202,7 +202,7 @@ const MODE_STRIPE: Record<DayMode, string> = {
   EVALUASI_RINGAN: 'border-l-4 border-l-slate-400',
 };
 
-/** Kartu ringkas untuk Weekly Board (dapat dibuka) */
+/** Kartu ringkas untuk Weekly Board (dapat dibuka — tanpa animasi layout berat agar ringan di HP) */
 export function DayCard({ day, today, defaultOpen = false }: { day: ScheduleDay; today: string; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
   const progress = dayProgress(day);
@@ -210,18 +210,17 @@ export function DayCard({ day, today, defaultOpen = false }: { day: ScheduleDay;
   const missed = isMissed(day, today);
 
   return (
-    <motion.div
-      layout
+    <div
       className={clsx(
-        'rounded-2xl border bg-surface/95 shadow-card backdrop-blur-sm transition-shadow hover:shadow-card-hover',
+        'rounded-2xl border bg-surface shadow-card',
         MODE_STRIPE[day.mode],
         isToday ? 'border-accent ring-2 ring-accent/15' : missed ? 'border-risk/40' : 'border-line',
         day.completed && 'bg-safe-bg/40',
       )}
     >
       <button onClick={() => setOpen((o) => !o)} className="flex w-full items-start gap-3 p-3.5 text-left" aria-expanded={open}>
-        <div className="flex w-12 shrink-0 flex-col items-center rounded-lg bg-sand py-1.5">
-          <span className="tnum text-lg font-bold leading-none">{day.dayNumber}</span>
+        <div className="flex w-11 shrink-0 flex-col items-center rounded-lg bg-sand py-1.5">
+          <span className="tnum text-base font-bold leading-none">{day.dayNumber}</span>
           <span className="mt-0.5 text-[9px] uppercase text-ink3">hari</span>
         </div>
         <div className="min-w-0 flex-1">
@@ -231,25 +230,21 @@ export function DayCard({ day, today, defaultOpen = false }: { day: ScheduleDay;
             {missed && <Badge tone="risk">Terlewat</Badge>}
             {day.completed && <Badge tone="safe">Selesai</Badge>}
           </div>
-          <p className="mt-1 line-clamp-2 text-sm font-semibold text-ink">{day.title}</p>
+          <p className="mt-1 line-clamp-1 text-sm font-semibold text-ink sm:line-clamp-2">{day.title}</p>
           <p className="mt-0.5 text-xs text-ink3">
             {day.dayLabel} · {day.subtests.join(' · ')}
           </p>
           <div className="mt-2 h-1 overflow-hidden rounded-full bg-sand">
-            <motion.div className="h-full bg-safe" animate={{ width: `${progress * 100}%` }} />
+            <div className="h-full bg-safe transition-all duration-300" style={{ width: `${progress * 100}%` }} />
           </div>
         </div>
         <ChevronDown size={16} className={clsx('mt-1 shrink-0 text-ink3 transition-transform', open && 'rotate-180')} />
       </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-            <div className="border-t border-line p-4">
-              <DayDetails day={day} />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.div>
+      {open && (
+        <div className="border-t border-line p-3.5 sm:p-4">
+          <DayDetails day={day} />
+        </div>
+      )}
+    </div>
   );
 }

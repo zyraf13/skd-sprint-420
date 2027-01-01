@@ -272,8 +272,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </aside>
 
-          {/* Top bar mobile */}
-          <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-surface/90 px-4 backdrop-blur-md md:hidden">
+          {/* Top bar mobile (solid bg, tanpa backdrop-blur agar ringan di HP) */}
+          <header className="sticky top-0 z-30 flex h-13 items-center justify-between border-b border-line bg-surface px-4 md:hidden">
             <Link href="/" className="flex items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-accent to-teal text-white shadow-sm">
                 <Target size={15} />
@@ -312,6 +312,24 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <button onClick={() => setDataOpen(false)} aria-label="Tutup">
                       <X size={18} />
                     </button>
+                  </div>
+                  <div className="mb-3">
+                    <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink3">Model AI</p>
+                    <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-sand p-1">
+                      {AI_MODELS.map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setSelectedModel(m.id)}
+                          className={clsx(
+                            'rounded-lg py-1.5 text-xs font-bold',
+                            selectedModel === m.id ? 'bg-accent text-white' : 'text-ink2',
+                          )}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   <div className="mb-4">
                     <ThemeSwitcher />
@@ -353,16 +371,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </button>
               </div>
             </div>
-            <div className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-7">
-              <motion.div key={path} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
-                {children}
-              </motion.div>
+            <div className="mx-auto max-w-6xl px-3.5 py-4 md:px-8 md:py-7">
+              {children}
             </div>
           </main>
 
-          {/* Bottom tab bar mobile */}
-          <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t border-line bg-surface/95 backdrop-blur-md md:hidden">
-            {NAV.map((n) => {
+          {/* Bottom tab bar mobile — 6 tab lega (Tutor AI pakai tombol mengambang) */}
+          <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-line bg-surface md:hidden">
+            {NAV.filter((n) => n.href !== '/tutor').map((n) => {
               const active = isActive(path, n.href);
               return (
                 <Link
@@ -370,8 +386,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                   href={n.href}
                   className={clsx('relative flex flex-col items-center gap-0.5 py-2 text-[10px] font-semibold', active ? 'text-accent' : 'text-ink2')}
                 >
-                  {active && <span className="pointer-events-none absolute top-0 h-[3px] w-8 rounded-b bg-accent" />}
-                  <n.icon size={19} />
+                  {active && <span className="pointer-events-none absolute top-0 h-[3px] w-7 rounded-b bg-accent" />}
+                  <n.icon size={18} />
                   {n.short}
                 </Link>
               );

@@ -133,9 +133,12 @@ export function MiniDrill() {
   if (phase === 'setup') {
     return (
       <div className="grid gap-5 lg:grid-cols-3">
-        <Card className="p-6 lg:col-span-2">
-          <h3 className="text-base font-semibold">Mini-Drill Berwaktu</h3>
-          <p className="mt-1 text-sm text-ink2">Kuis pendek dengan batas waktu per soal, kunci jawaban, pembahasan langkah demi langkah, dan tombol 1-klik “Simpan ke Error Log”.</p>
+        <Card className="p-5 sm:p-6 lg:col-span-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-base font-semibold">Mini-Drill SKD 2026</h3>
+            <Badge tone="teal">KepmenPANRB 674/2026</Badge>
+          </div>
+          <p className="mt-1 hidden text-sm text-ink2 sm:block">Kuis berwaktu sesuai kisi-kisi 2026 (Penalaran Induktif, Matriks Figural, Perbandingan 2–3 Data, Adaptasi TIK) + simpan salah ke Error Log.</p>
           <div className="mt-5 grid max-w-md grid-cols-2 gap-3">
             <Field label="Jumlah soal">
               <select className={inputCls} value={count} onChange={(e) => setCount(Number(e.target.value))}>

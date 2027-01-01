@@ -49,7 +49,7 @@ export function Card({ className, children, ...rest }: HTMLAttributes<HTMLDivEle
   return (
     <div
       className={clsx(
-        'rounded-2xl border border-line bg-surface/95 shadow-card backdrop-blur-sm transition-shadow',
+        'rounded-2xl border border-line bg-surface shadow-card',
         className,
       )}
       {...rest}
@@ -122,17 +122,17 @@ export function PageHeader({
   icon?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="flex items-start gap-3.5">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6 sm:items-end">
+      <div className="flex items-center gap-3 sm:items-start">
         {icon && (
-          <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-accent to-teal text-white shadow-md">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-teal text-white shadow-sm sm:mt-0.5 sm:h-11 sm:w-11 sm:rounded-2xl">
             {icon}
           </div>
         )}
         <div>
-          {eyebrow && <p className="text-[11px] font-bold uppercase tracking-wider text-accent">{eyebrow}</p>}
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-[26px]">{title}</h1>
-          {subtitle && <p className="mt-1 max-w-2xl text-sm text-ink2">{subtitle}</p>}
+          {eyebrow && <p className="hidden text-[11px] font-bold uppercase tracking-wider text-accent sm:block">{eyebrow}</p>}
+          <h1 className="text-xl font-extrabold tracking-tight text-ink sm:text-[26px]">{title}</h1>
+          {subtitle && <p className="mt-1 hidden max-w-2xl text-sm text-ink2 sm:block">{subtitle}</p>}
         </div>
       </div>
       {action}
