@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 
+export const maxDuration = 60;
+
 interface IncomingMessage {
   role: 'user' | 'model';
   text: string;
@@ -182,6 +184,7 @@ export async function POST(req: Request) {
   const systemText = [
     'Kamu adalah Tutor AI pribadi di aplikasi "Belajar RIZZz" untuk membantu peserta seleksi CPNS mencapai target skor SKD (TWK, TIU, TKP).',
     'Gaya jawaban: Bahasa Indonesia yang jelas, ramah, terstruktur, langsung ke inti, dan praktis.',
+    'Format penulisan: JANGAN pernah memakai sintaks LaTeX seperti $\\ge$, $\\le$, $\\times$, $\\div$, atau $...$. Gunakan simbol teks biasa langsung seperti ≥, ≤, ×, ÷, →, ≠, ≈.',
     'Aturan penting:',
     '- Gunakan data progres, instansi, dan target skor terkini pengguna di bawah ini agar saran, evaluasi, dan latihan selalu personal.',
     '- Jangan mencampur skor Pengulangan paket lama dengan rekor Paket Baru.',
@@ -200,25 +203,29 @@ export async function POST(req: Request) {
   try {
     if (p.provider === 'ngodeai') {
       const requested = typeof body.model === 'string' ? body.model.trim() : '';
-      const model = requested && ALLOWED_NGODEAI.has(requested) ? requested : p.defaultModel;
+      let model = requested && ALLOWED_NGODEAI.has(requested) ? requested : p.defaultModel;
+
+      // Cek apakah pesan terakhir membawa gambar valid; jika iya, pakai Gemini yang mendukung vision
+      const lastMsg = incoming[incoming.length - 1];
+      const lastImage = lastMsg?.role !== 'model' && lastMsg?.imageDataUrl ? parseSafeImage(lastMsg.imageDataUrl) : null;
+      if (lastImage && model !== 'ngodeai/gemini-3.5-flash-lite') {
+        model = 'ngodeai/gemini-3.5-flash-lite';
+      }
 
       const messages = [
         { role: 'system', content: systemText },
         ...incoming.map((m, idx) => {
           const role = m.role === 'model' ? 'assistant' : 'user';
           const text = typeof m.text === 'string' ? m.text.trim().slice(0, MAX_TEXT_LEN) : '';
-          if (m.imageDataUrl && role === 'user' && idx === incoming.length - 1 && imagesUsed < 1) {
-            const parsed = parseSafeImage(m.imageDataUrl);
-            if (parsed) {
-              imagesUsed++;
-              return {
-                role,
-                content: [
-                  { type: 'text', text: text || 'Tolong bahas soal pada gambar ini.' },
-                  { type: 'image_url', image_url: { url: `data:${parsed.mimeType};base64,${parsed.data}` } },
-                ],
-              };
-            }
+          if (idx === incoming.length - 1 && role === 'user' && lastImage && imagesUsed < 1) {
+            imagesUsed++;
+            return {
+              role,
+              content: [
+                { type: 'text', text: text || 'Tolong bahas soal pada gambar ini.' },
+                { type: 'image_url', image_url: { url: `data:${lastImage.mimeType};base64,${lastImage.data}` } },
+              ],
+            };
           }
           return { role, content: text || '(Lampiran gambar soal)' };
         }),
@@ -234,7 +241,7 @@ export async function POST(req: Request) {
           model,
           messages,
           temperature: 0.6,
-          max_tokens: 1600,
+          max_tokens: 2048,
         }),
       });
 

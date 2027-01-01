@@ -40,15 +40,37 @@ const QUICK_PROMPTS = [
   'Bantu bedah pola kesalahan di Error Log saya',
 ];
 
+/** Bersihkan sintaks LaTeX ringan agar tidak tampil mentah seperti $\ge$ atau $\le$ */
+function cleanLatex(raw: string): string {
+  return raw
+    .replace(/\$?\s*\\(?:ge|geq)\s*\$?/g, '≥')
+    .replace(/\$?\s*\\(?:le|leq)\s*\$?/g, '≤')
+    .replace(/\$?\s*\\times\s*\$?/g, '×')
+    .replace(/\$?\s*\\div\s*\$?/g, '÷')
+    .replace(/\$?\s*\\(?:to|rightarrow)\s*\$?/g, '→')
+    .replace(/\$?\s*\\approx\s*\$?/g, '≈')
+    .replace(/\$?\s*\\neq\s*\$?/g, '≠')
+    .replace(/\$?\s*\\pm\s*\$?/g, '±')
+    .replace(/\$([^$\n]{1,40})\$/g, '$1');
+}
+
 function FormattedText({ text }: { text: string }) {
+  const cleaned = cleanLatex(text);
   const renderInline = (line: string) => {
-    const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+    const parts = line.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`)/g);
     return parts.map((p, idx) => {
       if (p.startsWith('**') && p.endsWith('**')) {
         return (
           <strong key={idx} className="font-semibold text-ink">
             {p.slice(2, -2)}
           </strong>
+        );
+      }
+      if (p.startsWith('*') && p.endsWith('*') && p.length > 2) {
+        return (
+          <em key={idx} className="italic text-ink">
+            {p.slice(1, -1)}
+          </em>
         );
       }
       if (p.startsWith('`') && p.endsWith('`')) {
@@ -64,9 +86,16 @@ function FormattedText({ text }: { text: string }) {
 
   return (
     <div className="space-y-1.5 text-sm leading-relaxed">
-      {text.split('\n').map((line, i) => {
+      {cleaned.split('\n').map((line, i) => {
         const trimmed = line.trim();
         if (!trimmed) return <div key={i} className="h-1" />;
+        if (/^#{1,3}\s+/.test(trimmed)) {
+          return (
+            <p key={i} className="pt-1 text-sm font-bold text-ink">
+              {renderInline(trimmed.replace(/^#{1,3}\s+/, ''))}
+            </p>
+          );
+        }
         if (/^[-*•]\s+/.test(trimmed)) {
           return (
             <div key={i} className="flex gap-2 pl-1">
@@ -166,14 +195,16 @@ export function TutorChat({ compact = false }: { compact?: boolean }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: nextHistory, progressContext, model: selectedModel }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
       if (!res.ok) {
         addMessage({
           role: 'model',
-          text: `⚠️ ${data.error || 'Terjadi kesalahan saat menghubungi server AI.'}`,
+          text: `⚠️ ${data?.error || (res.status === 504 ? 'Model butuh waktu terlalu lama. Coba ulangi atau pilih Gemini.' : `Terjadi kesalahan (${res.status}) saat menghubungi server AI.`)}`,
         });
-      } else {
+      } else if (data?.reply) {
         addMessage({ role: 'model', text: data.reply, modelUsed: data.model });
+      } else {
+        addMessage({ role: 'model', text: '⚠️ Jawaban kosong dari server AI. Coba kirim ulang.' });
       }
     } catch {
       addMessage({
