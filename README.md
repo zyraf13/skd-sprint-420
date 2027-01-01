@@ -1,4 +1,4 @@
-# SKD Sprint — Command Center CPNS 28 Hari
+# Belajar RIZZz — Command Center CPNS 28 Hari
 
 Aplikasi web interaktif (Next.js 15 App Router, TypeScript, Tailwind CSS) untuk menjalankan kurikulum belajar SKD CPNS 28 hari dengan pola **Tes → Bedah → Tambal**, target skor dinamis, manajemen waktu CAT 100 menit, audit kesalahan 4 kode (`K/C/W/T`), dan **Tutor AI** berbasis **NgodeAI / Google Gemini**.
 

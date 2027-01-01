@@ -7,7 +7,7 @@ const sans = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-sans', di
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'SKD Sprint — Command Center CPNS',
+  title: 'Belajar RIZZz — Command Center SKD CPNS',
   description: 'Command center belajar SKD CPNS 28 hari dengan target skor dinamis (Tes → Bedah → Tambal) & Tutor AI.',
 };
 

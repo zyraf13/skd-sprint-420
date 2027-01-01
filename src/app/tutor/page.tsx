@@ -11,7 +11,7 @@ export default function TutorPage() {
         eyebrow="Asisten Belajar Pribadi"
         icon={<Sparkles size={20} />}
         title="Tutor AI"
-        subtitle="Tanya materi SKD, pilih model AI (NgodeAI / Gemini), bahas screenshot soal (Ctrl+V), dan evaluasi progres secara real-time."
+        subtitle="Tanya materi SKD, pilih model AI (Gemini, GLM, atau DeepSeek) di sidebar kiri, bahas screenshot soal (Ctrl+V), dan evaluasi progres secara real-time."
       />
       <Card className="p-4 sm:p-5">
         <TutorChat />

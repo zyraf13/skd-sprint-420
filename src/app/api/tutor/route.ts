@@ -7,10 +7,16 @@ interface IncomingMessage {
 }
 
 const NGODEAI_MODELS = [
-  { id: 'ngodeai/gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite', desc: 'Cepat & baca gambar' },
-  { id: 'ngodeai/glm-5.3-flash', label: 'GLM 5.3 Flash', desc: 'Ringan & responsif' },
-  { id: 'ngodeai/deepseek-v4-pro', label: 'DeepSeek V4 Pro', desc: 'Analisis mendalam' },
+  { id: 'ngodeai/gemini-3.5-flash-lite', label: 'Gemini', desc: 'Cepat & baca gambar' },
+  { id: 'ngodeai/glm-5.3-flash', label: 'GLM', desc: 'Ringan & responsif' },
+  { id: 'ngodeai/deepseek-v4-pro', label: 'DeepSeek', desc: 'Analisis mendalam' },
 ] as const;
+
+const MODEL_LABEL_MAP: Record<string, string> = {
+  'ngodeai/gemini-3.5-flash-lite': 'Gemini',
+  'ngodeai/glm-5.3-flash': 'GLM',
+  'ngodeai/deepseek-v4-pro': 'DeepSeek',
+};
 
 const ALLOWED_NGODEAI = new Set<string>(NGODEAI_MODELS.map((m) => m.id));
 const DEFAULT_NGODEAI_BASE = 'https://llm.ngodeai.net/v1';
@@ -41,7 +47,7 @@ function getProvider() {
       provider: 'gemini' as const,
       apiKey: geminiKey,
       defaultModel: model,
-      models: [{ id: model, label: 'Gemini 3.5 Flash Lite', desc: 'Google AI Studio' }],
+      models: [{ id: model, label: 'Gemini', desc: 'Cepat & baca gambar' }],
     };
   }
   return {
@@ -88,7 +94,7 @@ export async function POST(req: Request) {
   }
 
   const systemText = [
-    'Kamu adalah Tutor AI pribadi di aplikasi "SKD Sprint" untuk membantu peserta seleksi CPNS mencapai target skor SKD (TWK, TIU, TKP).',
+    'Kamu adalah Tutor AI pribadi di aplikasi "Belajar RIZZz" untuk membantu peserta seleksi CPNS mencapai target skor SKD (TWK, TIU, TKP).',
     'Gaya jawaban: Bahasa Indonesia yang jelas, ramah, terstruktur, langsung ke inti, dan praktis.',
     'Aturan penting:',
     '- Gunakan data progres, instansi, dan target skor terkini pengguna di bawah ini agar saran, evaluasi, dan latihan selalu personal.',
@@ -150,7 +156,7 @@ export async function POST(req: Request) {
       if (!reply) {
         return NextResponse.json({ error: 'Model tidak mengembalikan jawaban. Coba pilih model lain atau ulangi.' }, { status: 502 });
       }
-      return NextResponse.json({ reply, model, provider: 'ngodeai' });
+      return NextResponse.json({ reply, model: MODEL_LABEL_MAP[model] ?? 'AI', provider: 'ngodeai' });
     }
 
     // Fallback: Google Gemini API langsung
@@ -185,7 +191,7 @@ export async function POST(req: Request) {
       .join('\n')
       .trim();
     if (!reply) return NextResponse.json({ error: 'Gemini tidak mengembalikan teks jawaban.' }, { status: 502 });
-    return NextResponse.json({ reply, model: p.defaultModel, provider: 'gemini' });
+    return NextResponse.json({ reply, model: 'Gemini', provider: 'gemini' });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Gagal menghubungi server AI.';
     return NextResponse.json({ error: `Koneksi gagal: ${message}` }, { status: 502 });

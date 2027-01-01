@@ -30,7 +30,14 @@ import { Toaster } from './ui/Toaster';
 import { useMounted } from '@/lib/useClock';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useStudyStore } from '@/store/useStudyStore';
+import { useTutorStore } from '@/store/useTutorStore';
 import { toast } from '@/store/useToastStore';
+
+const AI_MODELS = [
+  { id: 'ngodeai/gemini-3.5-flash-lite', label: 'Gemini' },
+  { id: 'ngodeai/glm-5.3-flash', label: 'GLM' },
+  { id: 'ngodeai/deepseek-v4-pro', label: 'DeepSeek' },
+] as const;
 
 const NAV = [
   { href: '/', label: 'Dashboard', desc: 'Fokus hari ini & grafik', short: 'Home', icon: LayoutDashboard },
@@ -58,6 +65,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const tryouts = useStudyStore((s) => s.tryouts);
   const profile = useStudyStore((s) => s.profile);
   const logout = useAuthStore((s) => s.logout);
+  const selectedModel = useTutorStore((s) => s.selectedModel);
+  const setSelectedModel = useTutorStore((s) => s.setSelectedModel);
 
   const doneDays = mounted ? schedule.filter((d) => d.completed).length : 0;
   const openErrors = mounted ? errors.filter((e) => !e.mastered).length : 0;
@@ -116,7 +125,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Target size={18} />
                   </span>
                   <span className="leading-tight">
-                    <span className="block text-sm font-extrabold tracking-tight text-ink">SKD Sprint</span>
+                    <span className="block text-sm font-extrabold tracking-tight text-ink">Belajar RIZZz</span>
                     <span className="block text-[11px] font-medium text-teal">Target {targetTotal}+</span>
                   </span>
                 </Link>
@@ -218,6 +227,30 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <>
                   <div>
                     <p className="mb-1.5 flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-wide text-ink3">
+                      <Sparkles size={12} /> Model AI
+                    </p>
+                    <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-sand p-1" role="group" aria-label="Pilih model AI">
+                      {AI_MODELS.map((m) => {
+                        const active = selectedModel === m.id;
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => setSelectedModel(m.id)}
+                            aria-pressed={active}
+                            className={clsx(
+                              'rounded-lg px-1.5 py-1.5 text-[11px] font-bold transition-all',
+                              active ? 'bg-accent text-white shadow-sm' : 'text-ink2 hover:bg-surface/70 hover:text-ink',
+                            )}
+                          >
+                            {m.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="mb-1.5 flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-wide text-ink3">
                       <Database size={12} /> Data &amp; Backup
                     </p>
                     <DataMenu />
@@ -245,7 +278,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-accent to-teal text-white shadow-sm">
                 <Target size={15} />
               </span>
-              <span className="text-sm font-extrabold tracking-tight text-ink">SKD Sprint</span>
+              <span className="text-sm font-extrabold tracking-tight text-ink">Belajar RIZZz</span>
             </Link>
             <div className="flex items-center gap-1.5">
               <ThemeSwitcher compact />
@@ -303,7 +336,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {/* Top utility bar desktop */}
             <div className="sticky top-0 z-20 hidden h-14 items-center justify-between border-b border-line bg-surface/80 px-8 backdrop-blur-md md:flex">
               <div className="flex items-center gap-2 text-xs text-ink2">
-                <span className="font-semibold text-ink">{NAV.find((n) => isActive(path, n.href))?.label ?? 'SKD Sprint'}</span>
+                <span className="font-semibold text-ink">{NAV.find((n) => isActive(path, n.href))?.label ?? 'Belajar RIZZz'}</span>
                 <span className="text-ink3">·</span>
                 <span className="truncate">
                   {profile.institution} · Target <b className="tnum text-ink">{targetTotal}+</b>

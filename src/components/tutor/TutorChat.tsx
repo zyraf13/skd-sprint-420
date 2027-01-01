@@ -22,10 +22,15 @@ import { useStudyStore } from '@/store/useStudyStore';
 import { useTutorStore } from '@/store/useTutorStore';
 import { toast } from '@/store/useToastStore';
 
-interface ModelOption {
-  id: string;
-  label: string;
-  desc: string;
+const MODEL_LABELS: Record<string, string> = {
+  'ngodeai/gemini-3.5-flash-lite': 'Gemini',
+  'ngodeai/glm-5.3-flash': 'GLM',
+  'ngodeai/deepseek-v4-pro': 'DeepSeek',
+};
+
+function friendlyModel(id?: string): string {
+  if (!id) return 'AI';
+  return MODEL_LABELS[id] ?? (id.includes('gemini') ? 'Gemini' : id.includes('glm') ? 'GLM' : id.includes('deepseek') ? 'DeepSeek' : id);
 }
 
 const QUICK_PROMPTS = [
@@ -109,7 +114,7 @@ export function TutorChat({ compact = false }: { compact?: boolean }) {
   const [input, setInput] = useState('');
   const [image, setImage] = useState<string | undefined>();
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState<{ configured: boolean; provider: string; model: string; models: ModelOption[] } | null>(null);
+  const [status, setStatus] = useState<{ configured: boolean; provider: string; model: string; models: { id: string; label: string; desc: string }[] } | null>(null);
   const [showCtx, setShowCtx] = useState(false);
 
   const endRef = useRef<HTMLDivElement>(null);
@@ -120,7 +125,7 @@ export function TutorChat({ compact = false }: { compact?: boolean }) {
       .then((r) => r.json())
       .then((d) => {
         setStatus(d);
-        if (Array.isArray(d.models) && d.models.length > 0 && !d.models.some((m: ModelOption) => m.id === selectedModel)) {
+        if (Array.isArray(d.models) && d.models.length > 0 && !d.models.some((m: { id: string }) => m.id === selectedModel)) {
           setSelectedModel(d.model || d.models[0].id);
         }
       })
@@ -205,7 +210,7 @@ export function TutorChat({ compact = false }: { compact?: boolean }) {
           <div className="flex items-center gap-2">
             {status && (
               <Badge tone={status.configured ? 'safe' : 'warn'}>
-                {status.configured ? (status.provider === 'ngodeai' ? 'NgodeAI' : 'Gemini API') : 'API Key belum diatur'}
+                {status.configured ? friendlyModel(selectedModel) : 'API Key belum diatur'}
               </Badge>
             )}
             {messages.length > 0 && (
@@ -225,7 +230,7 @@ export function TutorChat({ compact = false }: { compact?: boolean }) {
           </div>
         </div>
 
-        {/* Pilihan 3 Model NgodeAI */}
+        {/* Pilihan 3 Model AI (tampil di mobile / drawer; di desktop juga ada di sidebar kiri) */}
         {models.length > 1 && (
           <div className="flex flex-wrap items-center gap-1.5 border-t border-line/70 pt-2">
             <span className="text-[11px] font-medium text-ink3">Model:</span>
@@ -234,7 +239,7 @@ export function TutorChat({ compact = false }: { compact?: boolean }) {
                 key={m.id}
                 type="button"
                 onClick={() => setSelectedModel(m.id)}
-                title={`${m.id} — ${m.desc}`}
+                title={m.desc}
                 className={clsx(
                   'rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-all',
                   selectedModel === m.id
@@ -315,7 +320,7 @@ export function TutorChat({ compact = false }: { compact?: boolean }) {
                     <img src={m.imageDataUrl} alt="Lampiran soal" className="mb-2 max-h-56 rounded-lg border border-white/20 object-contain" />
                   )}
                   {isUser ? <p className="whitespace-pre-wrap text-sm leading-relaxed">{m.text}</p> : <FormattedText text={m.text} />}
-                  {!isUser && m.modelUsed && <p className="mt-1.5 text-[10px] text-ink3">{m.modelUsed}</p>}
+                  {!isUser && m.modelUsed && <p className="mt-1.5 text-[10px] text-ink3">{friendlyModel(m.modelUsed)}</p>}
                 </div>
                 {isUser && (
                   <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sand text-ink2">

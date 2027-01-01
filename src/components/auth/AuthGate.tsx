@@ -116,7 +116,7 @@ function LoginScreen({
             <Target size={20} />
           </span>
           <div>
-            <p className="text-base font-extrabold tracking-tight text-ink">SKD Sprint</p>
+            <p className="text-base font-extrabold tracking-tight text-ink">Belajar RIZZz</p>
             <p className="text-[11px] font-medium text-teal">Command Center CPNS 28 Hari</p>
           </div>
         </div>
@@ -147,7 +147,7 @@ function LoginScreen({
           </button>
         </div>
 
-        <h1 className="text-xl font-extrabold text-ink">{mode === 'register' ? 'Mulai Sprint SKD Anda' : 'Masuk ke Akun Anda'}</h1>
+        <h1 className="text-xl font-extrabold text-ink">{mode === 'register' ? 'Mulai Belajar RIZZz' : 'Masuk ke Belajar RIZZz'}</h1>
         <p className="mt-1 text-xs text-ink2">
           {mode === 'register'
             ? 'Buat akun lokal gratis. Setelah ini Anda akan memilih instansi tujuan & target skor sendiri.'
