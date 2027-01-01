@@ -28,6 +28,8 @@ import { ThemeSwitcher, ThemeSync } from './ThemeSwitcher';
 import { TutorDrawer } from './tutor/TutorDrawer';
 import { Toaster } from './ui/Toaster';
 import { useMounted } from '@/lib/useClock';
+import { signOut } from 'firebase/auth';
+import { getFirebaseAuth } from '@/lib/firebase';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useStudyStore } from '@/store/useStudyStore';
 import { useTutorStore } from '@/store/useTutorStore';
@@ -64,6 +66,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const errors = useStudyStore((s) => s.errors);
   const tryouts = useStudyStore((s) => s.tryouts);
   const profile = useStudyStore((s) => s.profile);
+  const cloudUid = useStudyStore((s) => s.cloudUid);
+  const setCloudUid = useStudyStore((s) => s.setCloudUid);
   const logout = useAuthStore((s) => s.logout);
   const selectedModel = useTutorStore((s) => s.selectedModel);
   const setSelectedModel = useTutorStore((s) => s.setSelectedModel);
@@ -93,7 +97,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     });
   };
 
-  const doLogout = () => {
+  const doLogout = async () => {
+    const auth = getFirebaseAuth();
+    if (auth && auth.currentUser) {
+      await signOut(auth).catch(() => {});
+    }
+    setCloudUid(null);
     logout();
     toast('Anda keluar dari akun.', 'info');
   };
@@ -154,7 +163,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                     {bestNew} / {targetTotal}
                   </span>
                 </div>
-                <p className="mt-0.5 truncate text-[10px] text-ink2">{profile.institution}</p>
+                <p className="mt-0.5 flex items-center justify-between truncate text-[10px] text-ink2">
+                  <span className="truncate">{profile.institution}</span>
+                  {cloudUid && <span className="shrink-0 font-bold text-safe">● Cloud</span>}
+                </p>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sand">
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-accent to-teal transition-all duration-500"

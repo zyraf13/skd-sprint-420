@@ -1,0 +1,229 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — Belajar RIZZz (CPNS SKD Sprint 420)
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId} (Firebase Auth UID)
+// Fields:
+//   - onboarded: bool (required) - whether the user completed onboarding
+//   - profile: map (required) - user study profile:
+//       - displayName: string (required, 0..100 chars)
+//       - institution: string (required, 0..150 chars)
+//       - formation: string (required, 0..150 chars)
+//       - startDate: string (required, 0..32 chars, ISO YYYY-MM-DD)
+//       - targets: map (required):
+//           - total: number (required, 0..550)
+//           - twk: number (required, 0..150)
+//           - tiu: number (required, 0..175)
+//           - tkp: number (required, 0..225)
+//   - schedule: list (required, max 60 items) - 28-day study schedule
+//   - tryouts: list (required, max 500 items) - tryout score records
+//   - customSheets: list (required, max 200 items) - custom cheat sheets
+//   - drillSessions: list (required, max 100 items) - drill session logs
+//   - activityDates: list (required, max 1000 items) - ISO date strings
+//   - updatedAt: timestamp | string (optional, string max 40 chars)
+//
+// Subcollection: users/{userId}/errorLogs
+// Document ID: {errorId} (must match the document's `id` field)
+// Fields:
+//   - id: string (required, 1..100 chars, equals {errorId}, immutable)
+//   - createdAt: string (required, 1..40 chars, immutable)
+//   - tryoutId: string | null (optional, max 100 chars)
+//   - subtest: string (required, enum: 'TWK' | 'TIU' | 'TKP')
+//   - topic: string (required, 0..200 chars)
+//   - mistakeCode: string (required, enum: 'K' | 'C' | 'W' | 'T')
+//   - questionSummary: string (required, 0..5000 chars)
+//   - imageDataUrl: string | null (optional, max 900000 chars, data:image/* prefix if non-empty)
+//   - quickTrick: string (required, 0..2000 chars)
+//   - mastered: bool (required)
+//   - reviewCount: number (required, 0..100000)
+//   - lastReviewedAt: string | null (optional, max 40 chars)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalImageDataUrl(data, field) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is string &&
+              data[field].size() <= 900000 &&
+              (data[field].size() == 0 ||
+               (data[field].size() >= 11 && data[field][0:11] == 'data:image/')));
+    }
+
+    function isValidList(val, maxSize) {
+      return val is list && val.size() <= maxSize;
+    }
+
+    function isValidNumberRange(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidTargets(targets) {
+      return targets is map &&
+             hasRequiredFields(targets, ['total', 'twk', 'tiu', 'tkp']) &&
+             hasOnlyAllowedFields(targets, ['total', 'twk', 'tiu', 'tkp']) &&
+             isValidNumberRange(targets.total, 0, 550) &&
+             isValidNumberRange(targets.twk, 0, 150) &&
+             isValidNumberRange(targets.tiu, 0, 175) &&
+             isValidNumberRange(targets.tkp, 0, 225);
+    }
+
+    function isValidProfile(profile) {
+      return profile is map &&
+             hasRequiredFields(profile, ['displayName', 'institution', 'formation', 'startDate', 'targets']) &&
+             hasOnlyAllowedFields(profile, ['displayName', 'institution', 'formation', 'startDate', 'targets']) &&
+             isValidString(profile.displayName, 0, 100) &&
+             isValidString(profile.institution, 0, 150) &&
+             isValidString(profile.formation, 0, 150) &&
+             isValidString(profile.startDate, 0, 32) &&
+             isValidTargets(profile.targets);
+    }
+
+    function isValidUpdatedAt(data) {
+      return !('updatedAt' in data) ||
+             data.updatedAt is timestamp ||
+             (data.updatedAt is string && data.updatedAt.size() <= 40);
+    }
+
+    function isValidUserDoc(data) {
+      return hasRequiredFields(data, [
+               'onboarded',
+               'profile',
+               'schedule',
+               'tryouts',
+               'customSheets',
+               'drillSessions',
+               'activityDates'
+             ]) &&
+             hasOnlyAllowedFields(data, [
+               'onboarded',
+               'profile',
+               'schedule',
+               'tryouts',
+               'customSheets',
+               'drillSessions',
+               'activityDates',
+               'updatedAt'
+             ]) &&
+             data.onboarded is bool &&
+             isValidProfile(data.profile) &&
+             isValidList(data.schedule, 60) &&
+             isValidList(data.tryouts, 500) &&
+             isValidList(data.customSheets, 200) &&
+             isValidList(data.drillSessions, 100) &&
+             isValidList(data.activityDates, 1000) &&
+             isValidUpdatedAt(data);
+    }
+
+    function isValidErrorLog(data, errorId) {
+      return hasRequiredFields(data, [
+               'id',
+               'createdAt',
+               'subtest',
+               'topic',
+               'mistakeCode',
+               'questionSummary',
+               'quickTrick',
+               'mastered',
+               'reviewCount'
+             ]) &&
+             hasOnlyAllowedFields(data, [
+               'id',
+               'createdAt',
+               'tryoutId',
+               'subtest',
+               'topic',
+               'mistakeCode',
+               'questionSummary',
+               'imageDataUrl',
+               'quickTrick',
+               'mastered',
+               'reviewCount',
+               'lastReviewedAt'
+             ]) &&
+             isValidString(data.id, 1, 100) &&
+             data.id == errorId &&
+             isValidString(data.createdAt, 1, 40) &&
+             isValidOptionalString(data, 'tryoutId', 100) &&
+             data.subtest in ['TWK', 'TIU', 'TKP'] &&
+             isValidString(data.topic, 0, 200) &&
+             data.mistakeCode in ['K', 'C', 'W', 'T'] &&
+             isValidString(data.questionSummary, 0, 5000) &&
+             isValidOptionalImageDataUrl(data, 'imageDataUrl') &&
+             isValidString(data.quickTrick, 0, 2000) &&
+             data.mastered is bool &&
+             isValidNumberRange(data.reviewCount, 0, 100000) &&
+             isValidOptionalString(data, 'lastReviewedAt', 40);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // User study state document (strictly owner-only)
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserDoc(request.resource.data);
+      allow update: if isOwner(userId) && isValidUserDoc(request.resource.data);
+      allow delete: if isOwner(userId);
+
+      // Error log items subcollection (separated for screenshot payloads)
+      match /errorLogs/{errorId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidErrorLog(request.resource.data, errorId);
+        allow update: if isOwner(userId) &&
+                         areImmutableFieldsUnchanged(['id', 'createdAt']) &&
+                         isValidErrorLog(request.resource.data, errorId);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

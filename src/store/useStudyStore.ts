@@ -14,6 +14,13 @@ import { seedTryouts } from '@/data/seedTryouts';
 import { seedCheatsheets } from '@/data/seedCheatsheets';
 import { addDays, dayLabel, todayISO } from '@/lib/date';
 import { DEFAULT_TARGETS, computeSubtestTargets, diagnose } from '@/lib/diagnostic';
+import {
+  deleteErrorLogCloud,
+  replaceErrorLogsCloud,
+  saveUserDoc,
+  scheduleUserDocSave,
+  upsertErrorLogCloud,
+} from '@/lib/firestoreSync';
 import { toast } from './useToastStore';
 
 export const STORE_KEY = 'skd-sprint-420:v1';
@@ -67,8 +74,11 @@ export type NewErrorInput = Omit<ErrorLogItem, 'id' | 'createdAt' | 'mastered' |
 export type NewSheetInput = Omit<CheatSheetEntry, 'id' | 'custom'>;
 
 interface StudyActions {
+  cloudUid: string | null;
+  setCloudUid: (uid: string | null) => void;
+  hydrateFromCloud: (uid: string, data: PersistedData) => void;
   loadAccount: (accountId: string, opts?: { isDemo?: boolean }) => void;
-  setupNewAccount: (accountId: string, profile: UserProfile, initialTryout?: Omit<TryoutRecord, 'id'>) => void;
+  setupNewAccount: (accountId: string, profile: UserProfile, initialTryout?: Omit<TryoutRecord, 'id'>, isCloud?: boolean) => Promise<void>;
   updateProfile: (patch: Partial<UserProfile>) => void;
   bumpTarget: (delta?: number) => TargetConfig;
   toggleBlock: (dayNumber: number, blockId: string) => void;
@@ -198,6 +208,14 @@ export const useStudyStore = create<StudyState>()(
   persist(
     (set, get) => ({
       ...demoData(),
+      cloudUid: null,
+
+      setCloudUid: (cloudUid) => set({ cloudUid }),
+
+      hydrateFromCloud: (uid, data) => {
+        set({ ...data, accountId: uid, cloudUid: uid });
+        saveAccountSlot({ ...data, accountId: uid });
+      },
 
       loadAccount: (accountId, opts) => {
         const cur = get();
@@ -206,10 +224,10 @@ export const useStudyStore = create<StudyState>()(
         }
         const saved = readAccountSlot(accountId);
         if (saved) {
-          set(saved);
+          set({ ...saved, cloudUid: null });
         } else if (opts?.isDemo) {
           const fresh = demoData(accountId);
-          set(fresh);
+          set({ ...fresh, cloudUid: null });
           saveAccountSlot(fresh);
         } else {
           const fresh = blankUserData(accountId, {
@@ -219,18 +237,21 @@ export const useStudyStore = create<StudyState>()(
             startDate: todayISO(),
             targets: { ...DEFAULT_TARGETS },
           });
-          set(fresh);
+          set({ ...fresh, cloudUid: null });
         }
       },
 
-      setupNewAccount: (accountId, profile, initialTryout) => {
+      setupNewAccount: async (accountId, profile, initialTryout, isCloud = false) => {
         const cur = get();
         if (cur.accountId && cur.accountId !== accountId) {
           saveAccountSlot(cur);
         }
         const fresh = blankUserData(accountId, profile, initialTryout);
-        set(fresh);
+        set({ ...fresh, cloudUid: isCloud ? accountId : null });
         saveAccountSlot(fresh);
+        if (isCloud) {
+          await saveUserDoc(accountId, fresh, true);
+        }
       },
 
       updateProfile: (patch) =>
@@ -242,6 +263,7 @@ export const useStudyStore = create<StudyState>()(
           };
           const next = { ...s, profile: nextProfile };
           saveAccountSlot(next);
+          if (s.cloudUid) scheduleUserDocSave(s.cloudUid, pickData(next), true);
           return { profile: nextProfile };
         }),
 
@@ -262,7 +284,9 @@ export const useStudyStore = create<StudyState>()(
             })),
             activityDates: withActivity(s.activityDates),
           };
-          saveAccountSlot({ ...s, ...next });
+          const merged = { ...s, ...next };
+          saveAccountSlot(merged);
+          if (s.cloudUid) scheduleUserDocSave(s.cloudUid, pickData(merged), true);
           return next;
         }),
 
@@ -272,7 +296,9 @@ export const useStudyStore = create<StudyState>()(
             schedule: mapDay(s.schedule, dayNumber, (d) => ({ ...d, blocks: d.blocks.map((b) => ({ ...b, completed: true })) })),
             activityDates: withActivity(s.activityDates),
           };
-          saveAccountSlot({ ...s, ...next });
+          const merged = { ...s, ...next };
+          saveAccountSlot(merged);
+          if (s.cloudUid) scheduleUserDocSave(s.cloudUid, pickData(merged), true);
           return next;
         }),
 
@@ -282,7 +308,9 @@ export const useStudyStore = create<StudyState>()(
             schedule: mapDay(s.schedule, dayNumber, (d) => ({ ...d, completed })),
             activityDates: completed ? withActivity(s.activityDates) : s.activityDates,
           };
-          saveAccountSlot({ ...s, ...next });
+          const merged = { ...s, ...next };
+          saveAccountSlot(merged);
+          if (s.cloudUid) scheduleUserDocSave(s.cloudUid, pickData(merged), true);
           return next;
         }),
 
@@ -293,7 +321,9 @@ export const useStudyStore = create<StudyState>()(
             const date = addDays(d.date, days);
             return { ...d, date, dayLabel: dayLabel(date) };
           });
-          saveAccountSlot({ ...s, schedule });
+          const merged = { ...s, schedule };
+          saveAccountSlot(merged);
+          if (s.cloudUid) scheduleUserDocSave(s.cloudUid, pickData(merged), true);
           return { schedule };
         }),
 
@@ -314,7 +344,9 @@ export const useStudyStore = create<StudyState>()(
           }
           schedule = applyRecommendations(schedule, record, tryouts, s.profile.targets, linkDay);
           const next = { tryouts, schedule, activityDates: withActivity(s.activityDates) };
-          saveAccountSlot({ ...s, ...next });
+          const merged = { ...s, ...next };
+          saveAccountSlot(merged);
+          if (s.cloudUid) scheduleUserDocSave(s.cloudUid, pickData(merged), true);
           return next;
         });
         return id;
@@ -328,7 +360,9 @@ export const useStudyStore = create<StudyState>()(
           if (linkDay) schedule = mapDay(schedule, linkDay, (d) => ({ ...d, linkedTryoutId: id, completed: true }));
           const record = tryouts.find((t) => t.id === id)!;
           schedule = applyRecommendations(schedule, record, tryouts, s.profile.targets, linkDay);
-          saveAccountSlot({ ...s, tryouts, schedule });
+          const merged = { ...s, tryouts, schedule };
+          saveAccountSlot(merged);
+          if (s.cloudUid) scheduleUserDocSave(s.cloudUid, pickData(merged), true);
           return { tryouts, schedule };
         }),
 
@@ -339,7 +373,9 @@ export const useStudyStore = create<StudyState>()(
             schedule: s.schedule.map((d) => (d.linkedTryoutId === id ? { ...d, linkedTryoutId: undefined } : d)),
             errors: s.errors.map((e) => (e.tryoutId === id ? { ...e, tryoutId: undefined } : e)),
           };
-          saveAccountSlot({ ...s, ...next });
+          const merged = { ...s, ...next };
+          saveAccountSlot(merged);
+          if (s.cloudUid) scheduleUserDocSave(s.cloudUid, pickData(merged), true);
           return next;
         }),
 
@@ -348,7 +384,12 @@ export const useStudyStore = create<StudyState>()(
         const item: ErrorLogItem = { ...input, id, createdAt: new Date().toISOString(), mastered: false, reviewCount: 0 };
         set((s) => {
           const next = { errors: [item, ...s.errors], activityDates: withActivity(s.activityDates) };
-          saveAccountSlot({ ...s, ...next });
+          const merged = { ...s, ...next };
+          saveAccountSlot(merged);
+          if (s.cloudUid) {
+            void upsertErrorLogCloud(s.cloudUid, item).catch(() => {});
+            scheduleUserDocSave(s.cloudUid, pickData(merged), true);
+          }
           return next;
         });
         return id;
@@ -358,6 +399,8 @@ export const useStudyStore = create<StudyState>()(
         set((s) => {
           const errors = s.errors.map((e) => (e.id === id ? { ...e, ...patch } : e));
           saveAccountSlot({ ...s, errors });
+          const updated = errors.find((e) => e.id === id);
+          if (s.cloudUid && updated) void upsertErrorLogCloud(s.cloudUid, updated).catch(() => {});
           return { errors };
         }),
 
@@ -365,6 +408,7 @@ export const useStudyStore = create<StudyState>()(
         set((s) => {
           const errors = s.errors.filter((e) => e.id !== id);
           saveAccountSlot({ ...s, errors });
+          if (s.cloudUid) void deleteErrorLogCloud(s.cloudUid, id).catch(() => {});
           return { errors };
         }),
 
@@ -376,26 +420,38 @@ export const useStudyStore = create<StudyState>()(
             ),
             activityDates: withActivity(s.activityDates),
           };
-          saveAccountSlot({ ...s, ...next });
+          const merged = { ...s, ...next };
+          saveAccountSlot(merged);
+          const updated = next.errors.find((e) => e.id === id);
+          if (s.cloudUid) {
+            if (updated) void upsertErrorLogCloud(s.cloudUid, updated).catch(() => {});
+            scheduleUserDocSave(s.cloudUid, pickData(merged), true);
+          }
           return next;
         }),
 
       addSheet: (input) =>
         set((s) => {
           const customSheets = [{ ...input, id: uid('cs'), custom: true }, ...s.customSheets];
-          saveAccountSlot({ ...s, customSheets });
+          const merged = { ...s, customSheets };
+          saveAccountSlot(merged);
+          if (s.cloudUid) scheduleUserDocSave(s.cloudUid, pickData(merged), true);
           return { customSheets };
         }),
       updateSheet: (id, input) =>
         set((s) => {
           const customSheets = s.customSheets.map((c) => (c.id === id ? { ...c, ...input } : c));
-          saveAccountSlot({ ...s, customSheets });
+          const merged = { ...s, customSheets };
+          saveAccountSlot(merged);
+          if (s.cloudUid) scheduleUserDocSave(s.cloudUid, pickData(merged), true);
           return { customSheets };
         }),
       deleteSheet: (id) =>
         set((s) => {
           const customSheets = s.customSheets.filter((c) => c.id !== id);
-          saveAccountSlot({ ...s, customSheets });
+          const merged = { ...s, customSheets };
+          saveAccountSlot(merged);
+          if (s.cloudUid) scheduleUserDocSave(s.cloudUid, pickData(merged), true);
           return { customSheets };
         }),
 
@@ -405,7 +461,9 @@ export const useStudyStore = create<StudyState>()(
             drillSessions: [{ ...sess, id: uid('ds'), at: new Date().toISOString() }, ...s.drillSessions].slice(0, 50),
             activityDates: withActivity(s.activityDates),
           };
-          saveAccountSlot({ ...s, ...next });
+          const merged = { ...s, ...next };
+          saveAccountSlot(merged);
+          if (s.cloudUid) scheduleUserDocSave(s.cloudUid, pickData(merged), true);
           return next;
         }),
 
@@ -450,6 +508,10 @@ export const useStudyStore = create<StudyState>()(
           };
           set(next);
           saveAccountSlot(next);
+          if (cur.cloudUid) {
+            void saveUserDoc(cur.cloudUid, next, true).catch(() => {});
+            void replaceErrorLogsCloud(cur.cloudUid, next.errors).catch(() => {});
+          }
           return {
             ok: true,
             message: `Impor berhasil: ${d.tryouts.length} Try Out, ${d.errors.length} catatan error.`,
@@ -467,6 +529,10 @@ export const useStudyStore = create<StudyState>()(
             : blankUserData(cur.accountId, cur.profile);
         set(fresh);
         saveAccountSlot(fresh);
+        if (cur.cloudUid) {
+          void saveUserDoc(cur.cloudUid, fresh, true).catch(() => {});
+          void replaceErrorLogsCloud(cur.cloudUid, []).catch(() => {});
+        }
       },
     }),
     {
